@@ -1,16 +1,14 @@
-\documentclass{article}
+\documentclass[twoside,11pt]{article}
 
-% if you need to pass options to natbib, use, e.g.:
-% \PassOptionsToPackage{numbers, compress}{natbib}
-% before loading nips_2016
+% Any additional packages needed should be included after jmlr2e.
+% Note that jmlr2e.sty includes epsfig, amssymb, natbib and graphicx,
+% and defines many common macros, such as 'proof' and 'example'.
 %
-% to avoid loading the natbib package, add option nonatbib:
-% \usepackage[nonatbib]{nips_2016}
+% It also sets the bibliographystyle to plainnat; for more information on
+% natbib citation styles, see the natbib documentation, a copy of which
+% is archived at http://www.jmlr.org/format/natbib.pdf
 
-\usepackage{nips_2016}
-
-% to compile a camera-ready version, add the [final] option, e.g.:
-% \usepackage[final]{nips_2016}
+\usepackage{jmlr2e}
 
 \usepackage[utf8]{inputenc} % allow utf-8 input
 \usepackage[T1]{fontenc}    % use 8-bit T1 fonts
@@ -26,17 +24,25 @@
 \usepackage{subcaption}
 \usepackage{gensymb}
 
+
+% Definitions of handy macros can go here
+
+\newcommand{\dataset}{{\cal D}}
+\newcommand{\fracpartial}[2]{\frac{\partial #1}{\partial  #2}}
+
+% Heading arguments are {volume}{year}{pages}{submitted}{published}{author-full-names}
+
+\jmlrheading{1}{2000}{1-48}{4/00}{10/00}{Dummy heading}
+
+% Short headings should be running head and authors last names
+
+\ShortHeadings{Graphical RNN Models}{Author's names}
+\firstpageno{1}
+
+\begin{document}
+
 \title{Graphical RNN models}
 
-% The \author macro works with any number of authors. There are two
-% commands used to separate the names and addresses of multiple
-% authors: \And and \AND.
-%
-% Using \And between authors leaves it to LaTeX to determine where to
-% break the lines. Using \AND forces a line break at that point. So,
-% if LaTeX puts 3 of 4 authors names on the first line, and the last
-% on the second line, try using \AND instead of \And before the third
-% author name.
 
 \author{
   David S.~Hippocampus\thanks{Use footnote for providing further
@@ -69,19 +75,24 @@
   %% \texttt{email} \\
 }
 
-\begin{document}
-% \nipsfinalcopy is no longer used
+\editor{Leslie Pack Kaelbling}
 
 \maketitle
 
 \begin{abstract}
-  The abstract paragraph should be indented \nicefrac{1}{2}~inch
+  The abstract paragraph should be indented ~inch
   (3~picas) on both the left- and right-hand margins. Use 10~point
   type, with a vertical spacing (leading) of 11~points.  The word
   \textbf{Abstract} must be centered, bold, and in point size 12. Two
   line spaces precede the abstract. The abstract must be limited to
   one paragraph.
 \end{abstract}
+
+\begin{keywords}
+	Recurrent Neural Networks, Graphs
+\end{keywords}
+
+
 
 \section{Introduction}
 
@@ -380,18 +391,18 @@ We would like to thank a lot of people for helping us with this work.
 From the AMI team, Mila and Ben for code reviews, debugging help, and discussions. Others from AMI team: Eugene, Shawn, Mimi, Clemens, Philip, Yutaka, Cassandra , and ninjas Yury and Dan for their help with Tensorflow and Google infrastructure. Brain researchers Samy and Quoc for valuable suggestions and discussions on modeling and new ideas. Corey and Martin for discussion on LSTMs applied to ads data. Mihajlo and Henrik from Zurich for preparing the ads data for interns and discussions about advertiser response prediction. Saeed for help on ads data modeling. Susan for running queries to get mappings. Robert Snedgar for his help with using the weather data. Gurmeet Manku for pointers to quantization libraries. Ed Chi for help in debugging the spiky losses. Marcello for discussion about Tensorloom. Co-intern Subhashini for useful discussions. Thank you all!
 
 \bibliographystyle{plain}
-\bibliography{grnn}
+\bibliography{grnn_jmlr}
 
-\section*{References}
-
-\small
-
-[1] RNN awesome results papers
-
-[2] Papers from related work
-
-[3] Models we used papers: LSTM, IRNN
-
-[4] Other stuff
+%\section*{References}
+%
+%\small
+%
+%[1] RNN awesome results papers
+%
+%[2] Papers from related work
+%
+%[3] Models we used papers: LSTM, IRNN
+%
+%[4] Other stuff
 
 \end{document}
