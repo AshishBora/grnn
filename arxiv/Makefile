@@ -1,3 +1,5 @@
+# Simple Makefile for compiling LaTeX sources.
+
 FILES=grnn_jmlr
 
 all:  clean latex bibtex tex
