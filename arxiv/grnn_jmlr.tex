@@ -24,6 +24,8 @@
 \usepackage{subcaption}
 \usepackage{gensymb}
 
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
 
 % Definitions of handy macros can go here
 
@@ -173,6 +175,79 @@ One of the main highlights of our model is that it allows injection of domain kn
 With these details in place, the framework allows us to use domain knowledge to appropriately share parameters and specify types of relationships between entities belonging to different classes in the graph structured process. This allows Graphical RNN models to learn the parameters to capture graph structured dynamics which can be used for prediction or as an embedding for other tasks.
 
 We note that this architecture can help us train models that have spatio-temporal generalization capability. Given a new scenario, if every entity in the scenario can be put into one of the equivalence classes, we can reuse parameters learned for that class. Further, if we construct summary graphs, in the same way that we did at train and test time, we have a complete gRNN model which can be used to make predictions. Since the new graph also models the same kind of structures and interactions seen at training time, we can hope to generalize across time in the new scenario, thus achieving spatio-temporal generalization.
+
+
+\section{Formal description}
+
+In this section we formally define scenarios, summary computation and present the forward pass of a gRNN model in a given scenario. 
+
+\subsection{Scenario}
+
+A scenario consists of a set of entities interacting in an environment. Formally it contains, the following elements:
+
+\begin{enumerate}
+	\item $V$ is a set of nodes.
+	\item $C$ is a partition of $V$ with $C$ partitions or equivalence classes. $C = \lbrace V_1, V_2, \cdots, V_C \rbrace$, with $\bigcup \limits_{i=1}^{C} V_i = V$ and $V_i \bigcap V_j = \phi, \forall \ i \neq j$.
+	\item We have one input vector at each node at each time step. We assume that nodes in the same equivalence class have the same input dimension per time step. Let $T$ be the total time for which data is available in the current scenario. Thus, the input data is given by functions $X_i : V_i \times [T] \rightarrow \mathbb{R}^{p_i}$ for $i \in [C]$. Let $X = \lbrace X_1, X_2, \cdots, X_C \rbrace$.
+	\item We also have one target vector per node, per time step. Again we assume that the output dimension is same for all nodes within an equivalence class. Thus, the targets are given by functions $Y_i : V_i \times [T] \rightarrow \mathbb{R}^{q_i}$ for $i \in [C]$. Let $Y = \lbrace Y_1, Y_2, \cdots, Y_C \rbrace$.
+	\item The relationships are defined using multiple graphs connecting the entities. We have one graph per relationship type. Let the edges in the $i$-th graph be denoted by $E_i \subseteq \lbrace (u, v) | u, v \in V \rbrace$. Let $E =  \lbrace E_1, E_2, \cdots E_K \rbrace$ be the set of set of edges in the graphs.
+\end{enumerate}
+
+For convenience we also define two more functions -- $N(u, k)$ denotes the set of neighbors of node $u \in V$ in the $k$-th graph. Thus, 
+$N(u, k) =  \lbrace v \in V | (u, v) \in E_k \rbrace$. $g(u)$ denotes the equivalence class of the node $u$. Thus, $g(u) = i$ if $u \in V_i$.
+
+
+\subsection{RNNs}
+As described before, we put a RNN at each node, but we share the parameters across the equivalence class. Thus, we have $C$ RNNs. Each of these RNNs are functions that take the current input $x_t$, and the previous hidden state $h_{t-1}$ and map it to the current output $y_t$ and the new state $h_t$. The $i$-th RNN has parameters $\theta_i$. We represent the RNNs as functions. Thus for $i \in [C]$, we have:
+
+$$RNN_{\theta_i}(x_t, h_{t-1}) = (y_t, h_t)$$.
+
+We let all parameters be in the set $\Theta = \lbrace \theta_1, \theta_2, \cdots, \theta_C \rbrace $.
+
+\subsection{Summary computation}
+We assume that all RNNs have hidden state of the same dimension d. To compute a summary we must have a function with domain same as the set of all finite subsets of $\mathbb{R}^d$. We let $S$ be this set. So, $S = \left\lbrace \left. \bigcup \limits_{i=1}^{n} \lbrace x_i \rbrace \right| n \in \mathbb{N}, x_i \in \mathbb{R}^d \right\rbrace$.
+
+For each of the $k$ summary types, we use set functions defined on $S$. So, for $i \in [K]$, let $f_i : S \rightarrow \mathbb{R}^{m_i}$ be set functions with domain $S$. These will be applied to hidden states of the neighboring RNNs to compute summaries. We let $F = \lbrace f_1, f_2, \cdots, f_K \rbrace$
+
+\subsection{Prediction and objective}
+Each RNN predicts one data vector at each time step at each node. Both target and prediction have dimension $q_i$ for nodes in the $i$-th equivalence class. We denote by $\widehat{y}_{u, t} \in \mathbb{R}^{q_i}$ the prediction by the model at node $u \in V$ at time $t \in [T]$. We use a loss function $\mathcal{L}_i : \mathbb{R}^{q_i} \times \mathbb{R}^{q_i} \rightarrow \mathbb{R}$ to measure the performance of our model for a single prediction. The total loss is just summation of all losses at all time steps.
+$$loss = \sum_{u \in V, t \in [T]} \mathcal{L}_{g(u)}(Y_{g(u)}(u, t), \widehat{y}_{u, t})$$
+
+We let $\mathcal{L} = \lbrace \mathcal{L}_1, \mathcal{L}_2, \cdots, \mathcal{L}_C \rbrace$
+
+\subsection{Algorithm}
+
+
+%\algnewcommand{\Initialize}[1]{%
+%  \State \textbf{Initialize:}
+%  \Statex \hspace*{\algorithmicindent}\parbox[t]{.8\linewidth}{\raggedright #1}
+%}
+
+We are now ready to present our full algorithm. In Algorithm \ref{gRNN_alg}, we present the forward pass of a gRNN in a given scenario.
+
+\begin{algorithm}
+  \caption{Graphical RNN model -- forward pass \label{gRNN_alg}}
+  \begin{algorithmic}[1]
+  	\Require $V$, $C$, $X$, $Y$, $E$, $F$, $\mathcal{L}$, $\Theta$
+  	\State $\forall u \in V, h_{u, 0} \leftarrow \vec{0} \in \mathbb{R}^d$   		  		  	
+  	\State $loss = 0$
+  	\For{$t = [1, 2, 3, \cdots T]$}
+  		\ForAll{$u \in V$} 
+ 	 		\ForAll{$k \in [K]$} 
+ 	 			\State $s_{u, k, t} = f_k( \lbrace h_{v, t-1} | v \in N_{u, k} \rbrace )$
+ 	 		\EndFor
+ 	 		\State $s_{u,t} = concat \left( (s_{u, k, t})_{k=1}^{K} \right) $
+ 	 		\State $x_{u, t} = concat \left( X_{g(u)}(u, t), s_{u, t} \right)$
+ 	 	\EndFor
+ 	 	
+  		\ForAll{$u \in V$} 
+  			\State $( \widehat{y}_{u, t}, h_{u, t} ) = RNN_{\theta_{g(u)}} ( x_{u, t}, h{u, t-1} )$
+  			\State $loss = loss + \mathcal{L}_{g(u)}(Y_{g(u)}(u, t), \widehat{y}_{u, t})$
+ 	 	\EndFor
+  	\EndFor
+  \end{algorithmic}
+\end{algorithm}
+
 
 \section{Related Work}
 \label{RelWork}
