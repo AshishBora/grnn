@@ -382,27 +382,63 @@ environment. Formally it contains, the following elements:
           graphs.
 \end{enumerate}
 
-For convenience we also define two more functions -- $N(u, k)$ denotes the set of neighbors of node $u \in V$ in the $k$-th graph. Thus, 
-$N(u, k) =  \lbrace v \in V | (u, v) \in E_k \rbrace$. $g(u)$ denotes the equivalence class of the node $u$. Thus, $g(u) = i$ if $u \in V_i$.
+For convenience we also define two more functions -- $N(u, k)$ denotes
+the set of neighbors of node $u \in V$ in the $k$-th graph. Thus,
+$N(u, k) = \lbrace v \in V | (u, v) \in E_k \rbrace$. $g(u)$ denotes
+the equivalence class of the node $u$. Thus, $g(u) = i$ if $u \in
+V_i$.
 
 
 \subsection{RNNs}
-As described before, we put a RNN at each node, but we share the parameters across the equivalence class. Thus, we have $C$ RNNs. Each of these RNNs are functions that take the current input $x_t$, and the previous hidden state $h_{t-1}$ and map it to the current output $y_t$ and the new state $h_t$. The $i$-th RNN has parameters $\theta_i$. We represent the RNNs as functions. Thus for $i \in [C]$, we have:
+As described before, we put a RNN at each node, but we share the
+parameters across the equivalence class. Thus, we have $C$ RNNs. Each
+of these RNNs are functions that take the current input $x_t$, and the
+previous hidden state $h_{t-1}$ and map it to the current output $y_t$
+and the new state $h_t$\footnote{May be good to explicitly state here
+  what $t$ is indexing over, since it's the first time $t$ is
+  introduced in the notation.}. The $i$-th RNN has parameters
+$\theta_i$. We represent the RNNs as functions. Thus for $i \in [C]$,
+we have:
 
 $$RNN_{\theta_i}(x_t, h_{t-1}) = (y_t, h_t)$$.
 
-We let all parameters be in the set $\Theta = \lbrace \theta_1, \theta_2, \cdots, \theta_C \rbrace $.
+We let all parameters be in the set $\Theta = \lbrace \theta_1,
+\theta_2, \cdots, \theta_C \rbrace $.
 
 \subsection{Summary computation}
-We assume that all RNNs have hidden state of the same dimension d. To compute a summary we must have a function with domain same as the set of all finite subsets of $\mathbb{R}^d$. We let $S$ be this set. So, $S = \left\lbrace \left. \bigcup \limits_{i=1}^{n} \lbrace x_i \rbrace \right| n \in \mathbb{N}, x_i \in \mathbb{R}^d \right\rbrace$.
+We assume that all RNNs have hidden state of the same dimension d. To
+compute a summary we must have a function with domain same as the set
+of all finite subsets of $\mathbb{R}^d$. We let $S$ be this set. So,
+$S = \left\lbrace \left. \bigcup \limits_{i=1}^{n} \lbrace x_i \rbrace
+\right| n \in \mathbb{N}, x_i \in \mathbb{R}^d
+\right\rbrace$.\footnote{A few points: (a) Define $n$, (b) Wouldn't S
+  be defined over the hidden state $h$ and not the input $x$?}
 
-For each of the $k$ summary types, we use set functions defined on $S$. So, for $i \in [K]$, let $f_i : S \rightarrow \mathbb{R}^{m_i}$ be set functions with domain $S$. These will be applied to hidden states of the neighboring RNNs to compute summaries. We let $F = \lbrace f_1, f_2, \cdots, f_K \rbrace$
+For each of the $k$\footnote{Is $k$ related to $K$? If so, state
+  that. If not, use different symbol to avoid confusion.} summary
+types, we use set functions defined on $S$. So, for $i \in [K]$, let
+$f_i : S \rightarrow \mathbb{R}^{m_i}$ be set functions with domain
+$S$\footnote{What is $m$?}. These will be applied to hidden states of
+the neighboring RNNs to compute summaries. We let $F = \lbrace f_1,
+f_2, \cdots, f_K \rbrace$\footnote{Definition of summary does not
+  convey the intuition or the need for summary --- maybe motivate
+  summary in 1-2 lines, along the lines of Section 2.2?}
 
 \subsection{Prediction and objective}
-Each RNN predicts one data vector at each time step at each node. Both target and prediction have dimension $q_i$ for nodes in the $i$-th equivalence class. We denote by $\widehat{y}_{u, t} \in \mathbb{R}^{q_i}$ the prediction by the model at node $u \in V$ at time $t \in [T]$. We use a loss function $\mathcal{L}_i : \mathbb{R}^{q_i} \times \mathbb{R}^{q_i} \rightarrow \mathbb{R}$ to measure the performance of our model for a single prediction. The total loss is just summation of all losses at all time steps.
-$$loss = \sum_{u \in V, t \in [T]} \mathcal{L}_{g(u)}(Y_{g(u)}(u, t), \widehat{y}_{u, t})$$
+Each RNN predicts one data vector at each time step at each node. Both
+target and prediction have dimension $q_i$ for nodes in the $i$-th
+equivalence class. We denote by $\widehat{y}_{u, t} \in
+\mathbb{R}^{q_i}$ the prediction by the model at node $u \in V$ at
+time $t \in [T]$. We use a loss function $\mathcal{L}_i :
+\mathbb{R}^{q_i} \times \mathbb{R}^{q_i} \rightarrow \mathbb{R}$ to
+measure the performance of our model for a single prediction. The
+total loss is just summation of all losses at all time
+steps.\footnote{How is the prediction computed? Outline here.}
+$$loss = \sum_{u \in V, t \in [T]} \mathcal{L}_{g(u)}(Y_{g(u)}(u, t),
+\widehat{y}_{u, t})$$
 
-We let $\mathcal{L} = \lbrace \mathcal{L}_1, \mathcal{L}_2, \cdots, \mathcal{L}_C \rbrace$
+We let $\mathcal{L} = \lbrace \mathcal{L}_1, \mathcal{L}_2, \cdots,
+\mathcal{L}_C \rbrace$
 
 \subsection{Algorithm}
 
@@ -412,7 +448,12 @@ We let $\mathcal{L} = \lbrace \mathcal{L}_1, \mathcal{L}_2, \cdots, \mathcal{L}_
 %  \Statex \hspace*{\algorithmicindent}\parbox[t]{.8\linewidth}{\raggedright #1}
 %}
 
-We are now ready to present our full algorithm. In Algorithm \ref{gRNN_alg}, we present the forward pass of a gRNN in a given scenario.
+We are now ready to present our full algorithm. In Algorithm
+\ref{gRNN_alg}, we present the forward pass of a gRNN in a given
+scenario.\footnote{Excellent formulation of the Algorithm! May also be
+  good to describe the mechanism briefly in words here, tying the
+  description to the symbols in the Algorithm (since the semantics of
+  the symbols are not outlined in the Algorithm.}
 
 \begin{algorithm}
   \caption{Graphical RNN model -- forward pass \label{gRNN_alg}}
