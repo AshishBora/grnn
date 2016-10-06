@@ -1,3 +1,9 @@
 *.DS_Store
 comments/*
 related_papers/*
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.synctex.gz
