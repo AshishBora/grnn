@@ -337,13 +337,13 @@ Weather data is collected everyday at weather stations across the globe. It is p
 % Sugato: Nitpick -- in the NIPS paper, there won't be much space for enumerates and itemized lists. So, remove them and inline the text
 % Ashish : How about we keep them for now? Its easier to reorganize stuff that way. Once we finalize other things, we can remove them before submitting to NIPS.
 
-Google uses weather data for various products and hence the data is already collected and processed. Another data set for weather data is publicly available at https://cloud.google.com/bigquery/public-data/noaa-gsod. This public data is similar to the internal Google data on which we run our experiments.
+Google uses weather data for various products and hence the data is already collected and processed. Another data set for weather data is publicly available at https://cloud.google.com/bigquery/public-data/noaa-gsod\footnote{SB: This URL is not working -- can you check}. This public data is similar to the internal Google data on which we run our experiments.
 
 We use daily minimum, average and maximum temperature for the time period of two years (1st Jan 2014 to 31st Dec 2015) collected at more than 7000 stations across USA, except Hawaii and Alaska. Hawaii and Alaska were removed because they were too far away from the mainland. A sample plot of the data can be seen in Fig~\ref{fig:temperature}.
 
 As a preprocessing step, we removed the stations with a lot of missing data. For the remaining stations, we linearly interpolated to fill in the missing values. Further, stations with extreme data were then manually removed by looking at the statistics of the dataset and trying to find outliers. This process was repeated till we got a reasonably clean dataset.
 
-In addition to the temperature data at each weather station, we also have its physical location on the map as given by the latitude and longitudes. We use these values to put every weather station on a 2D map. Then we construct a Delaunay using weather stations as nodes. To remove long edges which are artifacts of the triangulation process, we then threshold the edge distances where the threshold was chosen such that more than 95\% edges were preserved. This gives us the final graph which was used for the experiments. (See Fig~\ref{fig:tri_graph}).
+In addition to the temperature data at each weather station, we also have its physical location on the map as given by the latitude and longitudes. We use these values to put every weather station on a 2D map. Then we construct a Delaunay\footnote{SB: s/Delaunay/Delaunay Triangulation} using weather stations as nodes. To remove long edges which are artifacts of the triangulation process, we then threshold the edge distances where the threshold was chosen such that more than 95\% edges were preserved. This gives us the final graph which was used for the experiments. (See Fig~\ref{fig:tri_graph}).
 
 \begin{figure}
     \centering
@@ -443,7 +443,7 @@ Note that we may need to do some changes while operating on the overview graph. 
 
 \subsection{gRNN with attention}
 
-For each node, before combining adjacent hidden states into summaries, for each incoming edge, we can learn a function that outputs a score that indicates how useful the hidden state along the incoming edge is. We then multiply this score with the tensor along the edge before computing the summary. Thus we are attending over the neighbors while computing summaries. As an example of why this is more powerful than the original formulation, we note that gRNN with attention is strictly a superset of the gRNN with summation summary since the latter is same as the former model with score = 1 always.
+For each node, before combining adjacent hidden states into summaries, for each incoming edge, we can learn a function that outputs a score that indicates how useful the hidden state along the incoming edge is. We then multiply this score with the tensor along the edge before computing the summary. Thus we are attending over the neighbors while computing summaries. As an example of why this is more powerful than the original formulation, we note that gRNN with attention is strictly a superset of the gRNN with summation summary since the latter is same as the former model with score = 1 always.\footnote{SB: Give more details here. The attention connection is not obvious -- may be useful to derive the attention version of gRNN and give the equations here for the LSTM version?}
 
 
 \section{Conclusion}
