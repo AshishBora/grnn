@@ -24,6 +24,10 @@
 \usepackage{subcaption}
 \usepackage{gensymb}
 
+\usepackage{hyperref}
+
+\usepackage{multirow}
+
 \usepackage{algorithm}
 \usepackage[noend]{algpseudocode}
 
@@ -115,11 +119,11 @@ We would like to build on the RNN architecture to harness the powerful capabilit
 \subsection{Core structure}
 The core structure of our framework is as follows:
 
-Every scenario (during training or testing) consists of a set of entities producing time series data. We construct a graph where each node is an entity and edges are constructed to denote realtionships between them. At every time step, the RNN at every node takes as input (1) the features associated with the entity representing the node, (2) the input data vector at that node at the current time step, (3) its own hidden state at previous time step, (4) multiple summaries of the activity ``near'' it from previous time step (we will shortly discuss how summaries are computed in more detail). Based on RNN outputs of each node at each time step, we get predictions per timestep. We define loss per node, per time step using these predictions and the ground truth. All losses are aggregated to get the overall loss.
+Every scenario (during training or testing) consists of a set of entities producing time series data. We construct a graph where each node is an entity and edges are constructed to denote relationships between them. At every time step, the RNN at every node takes as input (1) the features associated with the entity representing the node, (2) the input data vector at that node at the current time step, (3) its own hidden state at previous time step, (4) multiple summaries of the activity ``near'' it from previous time step (we will shortly discuss how summaries are computed in more detail). Based on RNN outputs of each node at each time step, we get predictions per time step. We define loss per node, per time step using these predictions and the ground truth. All losses are aggregated to get the overall loss.
 
 By unrolling through time, the aggregated loss can be computed using the forward pass (Algorithm~\ref{gRNN_alg}). The derivatives of the aggregate loss are then back-propagated to get gradients with respect to all model parameters. These gradients can be used with any general purpose gradient based learning algorithm like SGD (\cite{bottou2010large}) or Adagrad (\cite{duchi2011adaptive}) to learn all model parameters jointly. We note that our framework can work with any type of recurrent network module.
 
-\subsection{Summary computation}
+\subsection{Summary computation} \label{summary_desc}
 
 The model uses the graphical structure through summary computation. A key observation here is that for many RNN architectures such as LSTM and GRU, the hidden state of every RNN at each node stores useful information about the history of inputs it has seen so far.% TODO(abora): back this up with a citation.
  Thus, the summary for any node should be a function of the hidden states of RNNs on the nodes adjacent to it in the graph. We shall use the hidden states from the previous time step to compute the summary for the next time step.
@@ -187,18 +191,18 @@ A scenario consists of a set of entities interacting in an environment. Formally
 For convenience we also define two more functions. $N(u, k)$ denotes the set of neighbors of node $u \in V$ in the $k$-th graph. Thus, $N(u, k) = \lbrace v \in V | (u, v) \in E_k \rbrace$. $g(u)$ denotes the equivalence class of the node $u$. Thus, $g(u) = i$ if $u \in V_i$.
 
 \subsection{RNNs}
-As described before, we put a RNN at each node, but we share the parameters across the equivalence class. Thus, we have $C$ RNNs. If $t$ is the current time step (ignoring inroll), each of these RNNs take the current input ($x_t$) and the previous hidden state ($h_{t-1}$) and map it to the current output $y_t$ and the new state $h_t$. The $i$-th RNN has parameters $\theta_i$. We represent the RNNs as functions. Thus for $i \in [C]$, we have:
+As described before, we put a RNN at each node, but we share the parameters across the equivalence class. Thus, we have $C$ RNNs. If $t$ is the current time step (ignoring \emph{inroll}), each of these RNNs take the current input ($x_t$) and the previous hidden state ($h_{t-1}$) and map it to the current output $y_t$ and the new state $h_t$. The $i$-th RNN has parameters $\theta_i$. We represent the RNNs as functions. Thus for $i \in [C]$, we have:
 $$RNN_{\theta_i}(x_t, h_{t-1}) = (y_t, h_t)$$
 We let all parameters be in the set $\Theta = \lbrace \theta_1, \theta_2, \ldots, \theta_C \rbrace $.
 
 \subsection{Summary computation}
-We assume that all RNNs have hidden state of the same dimension $d$. Summary for any node is an aggregation of hidden state of its neighbours from the previous time step. Since the number of neighbours is not known in a novel scenario, the summary aggregation function must have all finite subsets of $\mathbb{R}^d$ in its domain. We let $S$ be this set. $$S = \left\lbrace \left. \bigcup \limits_{i=1}^{n} \lbrace z_i \rbrace \right| n \in \mathbb{N}, z_i \in \mathbb{R}^d \right\rbrace \cup \lbrace \phi \rbrace$$
+We assume that all RNNs have hidden state of the same dimension $d$. Summary for any node is an aggregation of hidden state of its neighbors from the previous time step. Since the number of neighbors is not known in a novel scenario, the summary aggregation function must have all finite subsets of $\mathbb{R}^d$ in its domain. We let $S$ be this set. $$S = \left\lbrace \left. \bigcup \limits_{i=1}^{n} \lbrace z_i \rbrace \right| n \in \mathbb{N}, z_i \in \mathbb{R}^d \right\rbrace \cup \lbrace \phi \rbrace$$
 
 For each of the $K$ summary types, we use set functions defined on $S$ for summary computation. Let $m_k$ be the dimension of the $k$-th summary. Correspondingly, for $k \in [K]$, let $f_k : S \rightarrow \mathbb{R}^{m_k}$ be set functions with domain $S$. These will be applied to hidden states of the neighboring RNNs to compute summaries. We let $F = \lbrace f_1, f_2, \ldots, f_K \rbrace$.
 
 
 \subsection{Prediction and objective}
-Each RNN predicts one vector at each time step at each node using its readout layer. The readout can be anything from a simple linear layer to a complex feedforward network. Both target and prediction have dimension $q_i$ for nodes in the $i$-th equivalence class. We denote by $\widehat{y}_{u, t} \in \mathbb{R}^{q_i}$, the prediction by the model at node $u \in V$ at time $t \in [T]$. We use a loss function $\mathcal{L}_i : \mathbb{R}^{q_i} \times \mathbb{R}^{q_i} \rightarrow \mathbb{R}$ to measure the performance of our model for a single prediction. The total loss is an aggregation of all losses at all time steps. Thus (ignoring inroll), the loss can be written as
+Each RNN predicts one vector at each time step at each node using its readout layer. The readout can be anything from a simple linear layer to a complex feed-forward network. Both target and prediction have dimension $q_i$ for nodes in the $i$-th equivalence class. We denote by $\widehat{y}_{u, t} \in \mathbb{R}^{q_i}$, the prediction by the model at node $u \in V$ at time $t \in [T]$. We use a loss function $\mathcal{L}_i : \mathbb{R}^{q_i} \times \mathbb{R}^{q_i} \rightarrow \mathbb{R}$ to measure the performance of our model for a single prediction. The total loss is an aggregation of all losses at all time steps. Thus (ignoring \emph{inroll}), the loss can be written as
 $$loss = \sum_{u \in V, t \in [T]} \mathcal{L}_{g(u)}(Y_{g(u)}(u, t), \widehat{y}_{u, t})$$
 We let $\mathcal{L} = \lbrace \mathcal{L}_1, \mathcal{L}_2, \ldots, \mathcal{L}_C \rbrace$.
 
@@ -241,11 +245,9 @@ We initialize all RNNs with zero state. Then at time step $t$, for every node $u
 \section{Related Work}
 \label{RelWork}
 
-A similar model has been proposed for learning on spatio-temporal graphs (\cite{jain2015structural}).
-%\footnote{SB: Avoid using citations like nouns}.
-Unlike our model however, the RNNs in their model cannot affect each other. In their setting, each node and each edge has an input feature vector at every time step. Since the RNNs on the edges do not take input from RNNs at nodes, the forward pass through their model is equivalent to running independent siloed RNNs, with one set of RNNs for each node. In contrast, we do not have any data input on edges. Additionally, in our case, summaries flow along each edge which are computed using hidden states of RNNs nearby and thus, all RNNs evolve together. Another assumption in their approach is that the same RNN on the edge provides input to RNNs on both sides. In our case, the edges can be directed and hence the interactions can be modeled differently. Finally we note that this model is a special case of our model with each edge replaced by a node and creating a disconnected graph with one connected component per node in the original graph.
+A similar model has been proposed for learning on spatio-temporal graphs (\cite{jain2015structural}). Unlike our model however, the RNNs in their model cannot affect each other. In their setting, each node and each edge has an input feature vector at every time step. Since the RNNs on the edges do not take input from RNNs at nodes, the forward pass through their model is equivalent to running independent siloed RNNs, with one set of RNNs for each node. In contrast, we do not have any data input on edges. Additionally, in our case, summaries flow along each edge which are computed using hidden states of RNNs nearby and thus, all RNNs evolve together. Another assumption in their approach is that the same RNN on the edge provides input to RNNs on both sides. In our case, the edges can be directed and hence the interactions can be modeled differently. Finally we note that this model is a special case of our model with each edge replaced by a node and creating a disconnected graph with one connected component per node in the original graph.
 
-GraphLSTMs have been proposed for semantic object parsing (\cite{liang2016semantic}). In this work, the pixels in an image are clustered into superpixels and then a LSTM is applied at each superpixel one by one. Unlike our case, the data being modeled is not sequential, but the summary computation has some similarities to our proposal. In their model, the LSTM at every node, also takes averaged hidden states of neighbors if that state has already been computed and ignored otherwise. Our proposal is differs from this work in terms of summary computations by incorporating (1) Equivalence classes of nodes and (2) Multiple summary types (3) Generic permutation invariant set transformations for summary computations.
+GraphLSTMs have been proposed for semantic object parsing (\cite{liang2016semantic}). In this work, the pixels in an image are clustered into super-pixels and then a LSTM is applied at each super-pixel one by one. Unlike our case, the data being modeled is not sequential, but the summary computation has some similarities to our proposal. In their model, the LSTM at every node, also takes averaged hidden states of neighbors if that state has already been computed and ignored otherwise. Our proposal is differs from this work in terms of summary computations by incorporating (1) Equivalence classes of nodes and (2) Multiple summary types (3) Generic permutation invariant set transformations for summary computations.
 
 A convolutional network that can work with arbitrary graphs has been proposed for learning molecular fingerprints (\cite{duvenaud2015convolutional}). Each node represents an atom and edges represent bonds. A feature vector is assigned to each possible atom type. For each convolutional layer, every atom adds activations from the previous layer of itself and its neighbors and then applies the same transformation on this aggregated input throughout the molecule at that layer. This model is a special case of our framework with all nodes in the same equivalence class, all edges in the summation summary, each RNN replaced by a convolution and inputs at all but the first step.
 
@@ -259,14 +261,15 @@ A convolutional network that can work with arbitrary graphs has been proposed fo
 
 Liquid State Machines and Echo State networks are models of reservoir computing (\cite{jaeger2004harnessing},~\cite{maass2002real}). Like gRNN, they also construct a connection graph with one RNN at each node. However, in these models, the nodes are randomly connected, and unlike our model, there is no way to inject domain knowledge into the system. One of the major criticisms of these models is that they are uninterpretable. In our model each node belongs to an equivalence class, and each summary flowing on any edge is a communication between nodes representing entities. Thus since the graph construction uses domain knowledge, same concepts may be useful to interpret what the model has learned. Additionally, these models assume fixed input dimension at every time step and cannot generalize if the input dimension increases. On the other hand, gRNNs share parameters within the class for any extra nodes that are introduced. Thus gRNNs organically handle varying input dimension for the network as a whole.
 
-<TODO (abora): add coupled HMM>\footnote{SB: Also may be useful to add discussion on how other spatial/temporal hierarchy approaches can be reduced to gRNNs with particular assumptions.}
+% <TODO (abora): add coupled HMM>
+% \footnote{SB: Also may be useful to add discussion on how other spatial/temporal hierarchy approaches can be reduced to gRNNs with particular assumptions.}
 
 \section{Synthetic Data experiments}
 \label{Synth}
 
 To test the model, we used synthetic data where for every input dimension, series of inputs as a function of time are either (1) Gaussian IID values sampled from $\mathcal{N}(0, 1)$ or (2) a sample from ARMA process (\cite{whitle1951hypothesis}). For each of the models  described below, several such processes are generated and fed into various nodes in the model.
 
-The two types of input processes were chosen specifically because of their known theoretical optimal losses for simple prediction tasks. For example, if the input dimension is 3 and we want to predict the average of 3 inputs at the next time step, both random and ARMA have an optimal L2 loss of 0.33. Also, there is no other way to get this loss, because the targets depend on unobserved independent Guassian IID values. Thus any function other than the zero function for the IID Gaussian process and any function other than the ARMA process function for the ARMA process, will inevitable have more variance and hence will not be optimal. Knowing the optimal values lets us calibrate the capabilities of gRNN models.
+The two types of input processes were chosen specifically because of their known theoretical optimal losses for simple prediction tasks. For example, if the input dimension is 3 and we want to predict the average of 3 inputs at the next time step, both random and ARMA have an optimal L2 loss of 0.33. Also, there is no other way to get this loss, because the targets depend on unobserved independent Gaussian IID values. Thus any function other than the zero function for the IID Gaussian process and any function other than the ARMA process function for the ARMA process, will inevitable have more variance and hence will not be optimal. Knowing the optimal values lets us calibrate the capabilities of gRNN models.
 
 To validate the core idea as well as the learning algorithm of gRNNs, we developed four toy models. The models are described below and then some results on a simple prediction task using synthetic data are presented.
 \begin{enumerate}
@@ -303,7 +306,7 @@ In the diagrams for tree models, undirected connections represent connections in
 
 
 \subsection{Task setup and results}
-The task is to predict at time $t$, the average of inputs fed into the model at time $t$. Even though the task is pretty simple, when inputs and outputs are at different nodes, it cannot be solved if we consider each node in isolation. Thus this task allows us to validate that gRNNs learn to properly route the information along the graph edges. Additionally, increasing the distance between the inputs and output locations also allows to test for \emph{inroll} functionality. The results are presented in Table~\ref{tab:synth-result}. As can be seen, the gRNN model gets very close to the optimal loss values. Also, as seen by results with higher inroll, the model has learned to effectively use its inrolling capability to get very close to the optimal losses.
+The task is to predict at time $t$, the average of inputs fed into the model at time $t$. Even though the task is pretty simple, when inputs and outputs are at different nodes, it cannot be solved if we consider each node in isolation. Thus this task allows us to validate that gRNNs learn to properly route the information along the graph edges. Additionally, increasing the distance between the inputs and output locations also allows to test for \emph{inroll} functionality. The results are presented in Table~\ref{tab:synth-result}. As can be seen, the gRNN model gets very close to the optimal loss values. Also, as seen by results with higher \emph{inroll}, the model has learned to effectively use this capability to get very close to the optimal losses.
 
 \begin{table}
     \centering
@@ -333,17 +336,17 @@ The task is to predict at time $t$, the average of inputs fed into the model at 
 Weather data is collected everyday at weather stations across the globe. It is plausible to think that knowing what is happening at nearby weather stations would help make better predictions. Accordingly, we can imagine an underlying graph connecting nearby weather stations. This graph can potentially provide useful information flow mechanism which the gRNN framework can exploit. In this section we demonstrate the effectiveness of gRNN on weather prediction task and show gains over baselines. Specifically, we try to predict the average temperature tomorrow at every weather station. Temperature prediction was chosen because almost all weather stations collect this data and temperature is always available unlike some of the other meteorological measurements.
 
 
-\subsection{Data processing}
+\subsection{Data preprocessing}
 % Sugato: Nitpick -- in the NIPS paper, there won't be much space for enumerates and itemized lists. So, remove them and inline the text
 % Ashish : How about we keep them for now? Its easier to reorganize stuff that way. Once we finalize other things, we can remove them before submitting to NIPS.
 
-Google uses weather data for various products and hence the data is already collected and processed. Another data set for weather data is publicly available at https://cloud.google.com/bigquery/public-data/noaa-gsod\footnote{SB: This URL is not working -- can you check}. This public data is similar to the internal Google data on which we run our experiments.
+Google uses weather data for various products and hence the data is already collected and processed. Another data set for weather data is publicly available at \url{https://cloud.google.com/bigquery/public-data/noaa-gsod}. This public data is similar to the internal Google data on which we run our experiments.
 
 We use daily minimum, average and maximum temperature for the time period of two years (1st Jan 2014 to 31st Dec 2015) collected at more than 7000 stations across USA, except Hawaii and Alaska. Hawaii and Alaska were removed because they were too far away from the mainland. A sample plot of the data can be seen in Fig~\ref{fig:temperature}.
 
-As a preprocessing step, we removed the stations with a lot of missing data. For the remaining stations, we linearly interpolated to fill in the missing values. Further, stations with extreme data were then manually removed by looking at the statistics of the dataset and trying to find outliers. This process was repeated till we got a reasonably clean dataset.
+As a pre-processing step, we removed the stations with a lot of missing data. For the remaining stations, we linearly interpolated to fill in the missing values. Further, stations with extreme data were then manually removed by looking at the statistics of the dataset and trying to find outliers. This process was repeated till we got a reasonably clean dataset.
 
-In addition to the temperature data at each weather station, we also have its physical location on the map as given by the latitude and longitudes. We use these values to put every weather station on a 2D map. Then we construct a Delaunay\footnote{SB: s/Delaunay/Delaunay Triangulation} using weather stations as nodes. To remove long edges which are artifacts of the triangulation process, we then threshold the edge distances where the threshold was chosen such that more than 95\% edges were preserved. This gives us the final graph which was used for the experiments. (See Fig~\ref{fig:tri_graph}).
+In addition to the temperature data at each weather station, we also have its physical location on the map as given by the latitude and longitudes. We use these values to put every weather station on a 2D map. Then we construct a Delaunay Triangulation using weather stations as nodes. To remove long edges which are artifacts of the triangulation process, we then threshold the edge distances where the threshold was chosen such that more than 95\% edges were preserved. This gives us the final graph which was used for the experiments. (See Fig~\ref{fig:tri_graph}).
 
 \begin{figure}
     \centering
@@ -369,8 +372,7 @@ As mentioned above, our task it to predict the average temperature on the next d
 \begin{enumerate} \itemsep0em
     \item
         Simple models: They make point predictions (based on current input), and cannot leverage historical patterns
-    \item
-        ARMA model: <TODO> These models can take process historical trends, but are too simplistic for a complicated task like weather prediction.
+%    \item ARMA model: <TODO> These models can take  historical trends into account, but are too simplistic for a complicated task like weather prediction.
     \item
         RNN models: Similar to ARAM models, these also model temporal behaviour, but are much more powerful since they leverage function approximation capabilities of neural networks. They do not leverage information from nearby stations.
     \item
@@ -381,45 +383,34 @@ We train on data for the year 2014 and test on 2015. While testing, the RNN and 
 
 We tried LSTM with tanh activations and IRNN with ReLU activations. We also tried LSTMs with ReLU, but they were highly unstable and quickly ran into NaNs. For gRNN, we use the same equivalence class for all weather stations, since we did not know any further classification. We also compared summation and averaging summaries within gRNN models. The following are the results we got:
 
-<TODO: address the gap between train and test, add RNN size (need access to code)>
+% <TODO: address the gap between train and test, add RNN size (need access to code)>
 
-\begin{tabular}{| l | l | r | r |}
+\begin{tabular}{| l | l | l | r | r |}
     \hline
-    Model                                     & Train L2      & Test L2 \\
+    Model type    & Details                                     & Train L2      & Test L2 \\
     \hline
-    Steady state prediction                   & 11.8741       & 9.7949 \\
+    \multirow{2}{*}{Simple} & Steady state prediction & $11.8741$ & $9.7949$ \\\cline{2-4}
+    								     &  Linear                           & $11.54$     & $9.533$ \\
     \hline
-    Linear                                    & 11.54         & 9.533 \\
-    \hline
-    No graph, LSTM, tanh                      & 10.74         & 9.08 \\
-    \hline
-    Tri graph, LSTM, tanh, summation summary  & 11.46 (!)     & 13.53 (!) \\
-    \hline
-    No graph, IRNN, ReLU                      & 10.4          & 8.913 \\
-    \hline
-    Tri graph, IRNN, ReLU, summation summary  & 10.02         & 8.752 \\
-    \hline
-    Tri graph, IRNN, ReLU, average summary    & 9.713         & 8.55 \\
+    \multirow{2}{*}{RNN} 	& LSTM, tanh 	& $10.74$		& $9.080$ \\\cline{2-4}
+    									& IRNN, ReLU 	& $10.4$    	& $8.913$ \\
+    	\hline
+    	\multirow{2}{*}{gRNN} & IRNN, ReLU, summation summary 	& $10.02$		& $8.752$ \\\cline{2-4}
+    									& IRNN, ReLU, average summary 		& $9.713$    	& $8.55$ \\
+    									% & LSTM, tanh, summation summary		& $11.46$    	& $13.53$ \\
     \hline
 \end{tabular}
 
 
 \subsection{Notes and observations}
 
-\begin{enumerate}
-    \item
-        Steady state prediction is to predict tomorrow's temperature to be same as today. Steady state does not learn anything. But there is a significant gap in the performance on 2014 vs 2015. This points to a skew in the dataset. It is not clear to us why we have this skew\footnote{In fact, we started with a smaller dataset from year 2016. We trained on first 100 days and tested on next 50 days. This had an even larger skew, which we thought was due to seasonal variations; winter to summer transition in training set (first 100 days) of the year had more fluctuations than the next 50 days when summer settles in. Fig~\ref{fig:ss_pred_err} verifies this hypothesis. This is why we switched to training on 2014 and testing on 2015, but the skew has not been eliminated yet.}
-    \item
-        As expected, linear model is better than steady state. LSTM with tanh performs better than linear model and IRNN with ReLU activation outperform LSTMs. Within gRNN models, IRNN with ReLU activation using the triangulation graph and summation summary performs better than not using the graph. Finally, using average summary with IRNN ReLU performs the best on both training as well as test set by quite a margin. This makes sense because the density of weather stations may not be uniform (for example California has some dense pockets), and averaging normalizes for this variation.
-    \item
-        Surprisingly, LSTMs with tanh activation with the triangulation graph performed the worst. This might be an issue with bad hyperparameters and should be revisited.
-    \item
-        Overall, we see substantial gains going from simple models, to RNNs to gRNNs.
-    \item
-        We used a small model and limited information (only minimum, average and maximum temperatures were given as input) for this proof of concept. We plan to try more complicated models and improve the results in future.
+Steady state model is to predict tomorrow's temperature at next time step to be the same as current input. Even though this model does not learn anything, there is a significant gap in the performance on 2014 vs 2015. This points to a skew in the dataset\footnote{Some of the variations are seasonal (Fig~\ref{fig:ss_pred_err})}.
 
-\end{enumerate}
+As expected, the linear model is better than the steady state model. LSTM with tanh performs better than the linear model and IRNNs with ReLU activations outperform LSTMs. Within gRNN models, IRNN with ReLU activation using the triangulation graph and summation summary performs better than not using the graph. Finally, using average summary with IRNN ReLU performs the best on both training as well as test set by quite a margin. This makes sense because the density of weather stations may not be uniform (for example California has some dense pockets), and averaging normalizes for this variation. Overall, we see substantial gains going from simple models, to RNNs to gRNNs.
 
+% \item Surprisingly, LSTMs with tanh activation with the triangulation graph performed the worst. This might be an issue with bad hyperparameters and should be revisited.
+
+We used a small model and limited information (only minimum, average and maximum temperatures were given as input) for this proof of concept. We plan to try more complicated models and improve the results in future.
 
 \section{Discussion and Future Work}
 \label{DiscussFuture}
@@ -429,7 +420,7 @@ As shown by the empirical results, we think that Graphical RNN models are a good
 
 gRNNs can be slow because they need to update all the states at every time step. Here, we present an idea to speed them up by using graph sampling. The main idea is to compute a random ``overview'' graph on the fly to generate different overviews of the whole graph and treat each of them as an example. An overview graph should ideally (1) have small number of nodes and edges (2) the expectation of the minibatch stochastic gradient computed on this random graph should equal to the true gradient, where the expectation is both with respect to the minibatch sampling as well as the random sampling from the space of all overview graphs. Note that the second condition is crucial for stochastic gradient descent algorithms to converge.
 
-If we are able to do this, this will reduce the computation per time step and can potentially scale to very large gRNNs, such as social network graphs. To use this method in practice however, we need an efficient randomized overview graph sampling algorithm which satisfies the necessary properties. As a simplification, we can assume all nodes to be of the same RNN type. Below we describe two concrete examples where it is easy to imagine such a randomized algorithm.
+If we are able to do this, this will reduce the computation per time step and can potentially scale to very large gRNNs, such as social network graphs. To use this method in practice however, we need an efficient randomized overview graph sampling algorithm which satisfies the necessary properties. Below we describe two concrete examples where it is easy to imagine such a randomized algorithm.
 
 \begin{enumerate}
     \item
@@ -439,12 +430,14 @@ If we are able to do this, this will reduce the computation per time step and ca
 \end{enumerate}
 These examples are natural because of domain knowledge or known graph structure. But it is not clear what should be done for general graphs, and the design of such an algorithm for generic gRNNs is left as an open question.
 
-Note that we may need to do some changes while operating on the overview graph. For example, if we are using summation as the permutation invariant transform, we need to scale the summaries on subsampled graph accordingly since the new expected degree of the nodes can be different than before. For the overview graph, the \emph{inroll} can decrease as we subsample more since there are fewer hops between nodes. This is again problem and sampling dependent. For example, in tree structured RNNs, inroll should remain the same, but for weather prediction task, it can decrease.
+Note that we may need to do some changes while operating on the overview graph. For example, if we are using summation as the permutation invariant transform, we need to scale the summaries on subsampled graph accordingly since the new expected degree of the nodes can be different than before. For the overview graph, the \emph{inroll} can decrease as we subsample more since there are fewer hops between nodes. This is again problem and sampling dependent. For example, in tree structured RNNs, \emph{inroll} should remain the same, but for weather prediction task, it can decrease.
 
 \subsection{gRNN with attention}
 
-For each node, before combining adjacent hidden states into summaries, for each incoming edge, we can learn a function that outputs a score that indicates how useful the hidden state along the incoming edge is. We then multiply this score with the tensor along the edge before computing the summary. Thus we are attending over the neighbors while computing summaries. As an example of why this is more powerful than the original formulation, we note that gRNN with attention is strictly a superset of the gRNN with summation summary since the latter is same as the former model with score = 1 always.\footnote{SB: Give more details here. The attention connection is not obvious -- may be useful to derive the attention version of gRNN and give the equations here for the LSTM version?}
+For each node, before combining adjacent hidden states into summaries we can reweigh them by score that indicates how useful the hidden state along the incoming edge is. Like an attention model, these weights can be learned through a scoring function that takes as input both hidden states. Note that more generally, this means that in Algorithm~\ref{gRNN_alg}, line number 9 should now become
+$$s_{u, k, t, i} = f_k( \lbrace h_{v, t, i-1} | v \in N_{u, k} \rbrace | h_{u, t, i-1} )$$ denoting that the function $f_k$ can now use the previous hidden state of the node $u$, but should still satisfy the constraints outlined in Section~\ref{summary_desc}.
 
+We note that gRNN with attention is more powerful than the original formulation since the former is the same as latter when the functions $f_k$ ignore $h_{u, t, i-1}$.
 
 \section{Conclusion}
 
